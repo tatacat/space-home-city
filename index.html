@@ -276,7 +276,7 @@ var TECHS = [
     lab:'NASA 에임스 연구센터', air:true,
     story:'1966년 NASA 에임스 연구센터는 비행기 사고가 났을 때 승객을 더 잘 보호할 좌석을 연구했어요. 이 연구에 참여한 기술자 찰스 요스트가 눌리면 몸 모양대로 들어가고 천천히 원래대로 돌아오는 폼을 만들었는데, 이것이 템퍼 폼, 지금의 메모리폼이에요. 충격은 잘 흡수하면서도 부드러워서 지금은 매트리스, 베개, 의료용 쿠션 등에 널리 쓰여요.',
     src:'https://spinoff.nasa.gov/Spinoff2005/ch_6.html' },
-  { id:'thermo', scene:'home', place:'욕실 선반', name:'귀 체온계',
+  { id:'thermo', scene:'home', place:'침실 협탁 위', name:'귀 체온계',
     answer:'별과 행성의 온도를 재는 적외선 센서',
     wrong:['우주복 안의 온도를 맞추는 조절 장치','로켓 엔진의 불꽃을 감지하는 경보기'],
     lab:'NASA 제트추진연구소(JPL), 적외선 천문 위성 IRAS',
@@ -384,7 +384,7 @@ var C = { ink:0x2E4BA8, pink:0xFF4FA0, yellow:0xFFD23F, paper:0xECEEF0, white:0x
           mint:0x8FD0AE, lilac:0xC6B8EE, gray:0xA3ACC2, steel:0xC9D0DD, dark:0x2B3352, road:0x4B5784,
           wood:0xF2D6A2, wood2:0xD9B27C, skin:0xF6D2C0, plinth:0xD9DFE8, gold:0xD9B44A, green:0x5DAE6B,
           field:0xE6E07C, tile:0xCBD3E4, red:0xF0505A, milk:0xFFF6DA, glass:0xDDEBFF };
-var HINT = { memory:'침실', thermo:'욕실', lens:'현관', shoe:'현관', camera:'거실', vacuum:'거실', water:'주방', formula:'주방',
+var HINT = { memory:'침실', thermo:'침실', lens:'현관', shoe:'현관', camera:'거실', vacuum:'거실', water:'주방', formula:'주방',
              groove:'도로', pbi:'소방서', breath:'소방서', solar:'아파트', winglet:'하늘', cutter:'도로', gps:'농장' };
 var renderer, camera, controls, scenes = {}, techObjects = {}, anchors = {}, pinEls = {}, hitBoxes = { home:[], city:[] };
 var planeObj = null, satObj = null, fly = null, pops = [];
@@ -596,9 +596,23 @@ function buildHome(){
   ball(bed, 0.32, W, -5.15, F2+0.98, -3.15, 1.0, 0.38, 1.25);
   ball(bed, 0.32, W, -5.15, F2+0.98, -2.25, 1.0, 0.38, 1.25);
   rbox(bed, 1.75, 1.96, 0.08, 0.04, C.lilac, -3.25, F2+0.92, -2.7, [Math.PI/2,0,0]);
-  box(s, 0.6, 0.6, 0.55, C.wood2, -5.3, F2+0.3, -1.25);
-  cyl(s, 0.05, 0.08, 0.35, C.ink, -5.3, F2+0.78, -1.25);
-  cyl(s, 0.14, 0.24, 0.26, C.yellow, -5.3, F2+1.07, -1.25);
+  box(s, 0.75, 0.6, 0.6, C.wood2, -5.25, F2+0.3, -1.25);
+  box(s, 0.6, 0.02, 0.01, C.wood, -5.25, F2+0.42, -0.945, null, true);
+  cyl(s, 0.05, 0.08, 0.3, C.ink, -5.45, F2+0.75, -1.42);
+  cyl(s, 0.13, 0.22, 0.24, C.yellow, -5.45, F2+1.0, -1.42);
+  // 구급상자
+  var fa = grp(s, -5.4, F2+0.6, -1.05, 0.25);
+  rbox(fa, 0.22, 0.13, 0.15, 0.02, W, 0, 0.065, 0);
+  box(fa, 0.06, 0.018, 0.005, C.red, 0, 0.075, 0.077, null, true); box(fa, 0.018, 0.06, 0.005, C.red, 0, 0.075, 0.077, null, true);
+  // 귀 체온계: 협탁 위 받침에 세워 둠 (손잡이, 앞으로 꺾인 머리, 귀에 넣는 끝)
+  var th = techGroup(s, 'thermo', -5.05, F2+0.6, -1.1, 2.1, -0.35);
+  rbox(th, 0.09, 0.07, 0.025, 0.025, C.gray, 0, 0.012, 0, [Math.PI/2,0,0]);
+  rbox(th, 0.045, 0.13, 0.035, 0.018, W, 0, 0.09, 0, [0,0,-0.12]);
+  rbox(th, 0.075, 0.05, 0.042, 0.02, W, 0.018, 0.165, 0);
+  cyl(th, 0.019, 0.012, 0.05, W, 0.068, 0.17, 0, [0,0,-Math.PI/2], 16);
+  cyl(th, 0.009, 0.009, 0.012, C.sky, 0.096, 0.17, 0, [0,0,-Math.PI/2], 12, true);
+  rbox(th, 0.03, 0.026, 0.004, 0.006, C.dark, 0.008, 0.115, 0.019, [0,0,-0.12], true);
+  cyl(th, 0.007, 0.007, 0.006, C.pink, 0.0, 0.08, 0.019, [Math.PI/2,0,0], 10, true);
   box(s, 1.3, 0.06, 0.6, C.wood, -0.9, F2+0.78, -3.35);
   box(s, 0.06, 0.75, 0.55, C.wood, -1.5, F2+0.38, -3.35); box(s, 0.06, 0.75, 0.55, C.wood, -0.3, F2+0.38, -3.35);
   rbox(s, 0.42, 0.42, 0.06, 0.08, C.pink, -0.9, F2+0.48, -2.7, [Math.PI/2,0,0]);
@@ -624,19 +638,17 @@ function buildHome(){
   cyl(s, 0.06, 0.05, 0.16, C.yellow, 3.98, F2+0.94, -3.55);
   cyl(s, 0.012, 0.012, 0.2, C.pink, 3.96, F2+1.05, -3.55, [0,0,0.2]);
   cyl(s, 0.012, 0.012, 0.2, C.ink, 4.01, F2+1.05, -3.55, [0,0,-0.2]);
-  // 귀 체온계: 세면대 위 받침
-  var th = techGroup(s, 'thermo', 3.33, F2+0.89, -3.36, 2.4, 0.5);
-  rbox(th, 0.12, 0.1, 0.03, 0.03, C.gray, 0, 0, 0, [Math.PI/2,0,0]);
-  capsule(th, 0.042, 0.17, W, 0, 0.12, 0, [0,0,0.35]);
-  cyl(th, 0.035, 0.022, 0.08, W, -0.06, 0.25, 0, [0,0,0.6]);
-  cyl(th, 0.018, 0.018, 0.03, C.sky, -0.09, 0.29, 0, [0,0,0.6], 16, true);
-  rbox(th, 0.045, 0.06, 0.006, 0.01, C.dark, 0.015, 0.1, 0.042, [0,0,0.35], true);
-  cyl(th, 0.012, 0.012, 0.01, C.pink, 0.04, 0.05, 0.04, [Math.PI/2,0,0], 12, true);
-  // 변기
-  rbox(s, 0.42, 0.42, 0.55, 0.15, W, 4.38, F2+0.21, -3.2);
-  ball(s, 0.25, W, 4.38, F2+0.45, -3.05, 0.9, 0.25, 1.2);
-  box(s, 0.46, 0.45, 0.2, W, 4.38, F2+0.7, -3.62);
-  box(s, 0.5, 0.04, 0.24, C.steel, 4.38, F2+0.94, -3.62);
+  // 변기: 벽에 붙은 물탱크, 타원형 변기통, 올려 둔 뚜껑
+  var tl = grp(s, 4.38, F2, -3.75);
+  rbox(tl, 0.46, 0.4, 0.2, 0.05, W, 0, 0.66, 0.12);
+  rbox(tl, 0.5, 0.22, 0.05, 0.04, W, 0, 0.885, 0.12, [Math.PI/2,0,0]);
+  cyl(tl, 0.035, 0.035, 0.02, C.steel, 0.1, 0.9, 0.12, null, 16);
+  var bowlPts = [[0,0.02],[0.11,0.0],[0.12,0.06],[0.14,0.2],[0.18,0.32],[0.2,0.38],[0.19,0.4],[0.15,0.395],[0.09,0.3],[0.0,0.27]].map(function(q){ return new THREE.Vector2(q[0], q[1]); });
+  var bowl = addMesh(tl, new THREE.LatheGeometry(bowlPts, 28), W, 0, 0, 0.5, null, true);
+  bowl.scale.set(1, 1, 1.35);
+  var seat = torus(tl, 0.165, 0.028, null, 0xEEF1F8, 0, 0.415, 0.5, [Math.PI/2,0,0]); seat.scale.set(1, 1.3, 1);
+  var lid = cyl(tl, 0.2, 0.2, 0.025, 0xEEF1F8, 0, 0.62, 0.26, [-1.38,0,0], 28); lid.scale.set(1, 1, 1.25);
+  cyl(tl, 0.012, 0.012, 0.03, C.gray, 0, 0.18, 0.705, [Math.PI/2,0,0], 8, true);
   // 욕조와 샤워기
   rbox(s, 1.05, 0.62, 2.0, 0.18, W, 5.2, F2+0.31, -2.72);
   rbox(s, 0.8, 1.72, 0.05, 0.15, C.sky, 5.2, F2+0.6, -2.72, [Math.PI/2,0,0], true);
