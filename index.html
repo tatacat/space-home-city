@@ -439,13 +439,7 @@ function initGL(){
     var box = new THREE.Box3().setFromObject(o);
     var c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
     anchors[t.id] = new THREE.Vector3(c.x, box.max.y + 0.28, c.z);
-    // 작은 물건도 누르기 쉽게 보이지 않는 넉넉한 상자를 씌움
     o.userData.baseScale = o.scale.x;
-    if (Math.max(sz.x, sz.y, sz.z) > 1.6) return;  // 큰 물건은 실제 모양으로만 인식
-    var hb = new THREE.Mesh(new THREE.BoxGeometry(Math.max(sz.x+0.3, 0.7), Math.max(sz.y+0.3, 0.7), Math.max(sz.z+0.3, 0.7)),
-                            new THREE.MeshBasicMaterial({ visible:false }));
-    hb.position.copy(c); hb.userData.tech = t.id;
-    scenes[t.scene].add(hb); hitBoxes[t.scene].push(hb);
   });
   buildSpots();
   setView('home', true);
