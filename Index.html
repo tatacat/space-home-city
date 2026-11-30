@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리 집과 도시 속 우주 기술</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Orbit&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #ECEEF0;
+    --ink: #2E4BA8;
+    --ink-soft: #6F82C4;
+    --pink: #FF4FA0;
+    --yellow: #FFD23F;
+    --card: #F8F8F4;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background-color: var(--paper);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .18 0 0 0 0 .29 0 0 0 0 .66 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+    color: var(--ink);
+    font-family: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    font-size: 16px; line-height: 1.65; word-break: keep-all; overflow-wrap: break-word;
+  }
+  .display { font-family: 'Orbit', 'IBM Plex Sans KR', sans-serif; font-weight: 400; letter-spacing: -0.07em; word-spacing: 0.08em; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+  .hidden { display: none !important; }
+
+  /* 머리 */
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 22px 28px 14px; }
+  .top h1 { margin: 0; font-size: 40px; line-height: 1.05; }
+  .top h1 span { display: block; }
+  .who { font-size: 15px; padding-bottom: 4px; }
+
+  /* 무대 */
+  .stage { display: grid; grid-template-columns: 320px 1fr; gap: 24px; padding: 0 28px 28px; align-items: start; }
+  aside { min-width: 0; }
+  .viewport {
+    position: relative; height: calc(100vh - 128px); min-height: 480px;
+    border: 2.5px solid var(--ink); border-radius: 6px; overflow: hidden; background: var(--paper);
+    box-shadow: 7px 7px 0 var(--yellow);
+  }
+  .viewport canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  /* 장면 전환 */
+  .switch { position: absolute; top: 14px; left: 14px; display: flex; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; background: var(--card); z-index: 3; }
+  .switch button { border: none; background: none; padding: 8px 18px; font-family: 'Orbit', sans-serif; font-size: 18px; cursor: pointer; color: var(--ink); }
+  .switch button + button { border-left: 2px solid var(--ink); }
+  .switch button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+  .reset { position: absolute; top: 14px; right: 14px; z-index: 3; border: 2px solid var(--ink); border-radius: 6px; background: var(--card); padding: 7px 12px; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .howto { position: absolute; left: 14px; bottom: 12px; z-index: 3; font-size: 13px; background: rgba(248,248,244,.86); padding: 4px 10px; border-radius: 4px; }
+  .nogl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px; font-size: 17px; z-index: 4; }
+
+  /* 3D 위 표시 */
+  .pins { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+  .pin {
+    position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+    border-radius: 50%; border: 2.5px solid var(--ink); background: var(--yellow); color: var(--ink);
+    font-family: 'Orbit', sans-serif; font-size: 18px; line-height: 29px; text-align: center; padding: 0;
+    cursor: pointer; pointer-events: auto; box-shadow: 3px 3px 0 var(--pink);
+    transition: transform .15s;
+  }
+  .pin:hover { transform: scale(1.12); }
+  .pin.todo { animation: bob 2.4s ease-in-out infinite; }
+  .pin.done { background: var(--ink); color: var(--yellow); box-shadow: 3px 3px 0 var(--yellow); }
+  @keyframes bob { 0%,100% { margin-top: -17px; } 50% { margin-top: -23px; } }
+
+  /* 옆 칸 */
+  .panel h2 { margin: 0 0 6px; font-size: 24px; line-height: 1.2; }
+  .lede { margin: 0 0 18px; }
+  .count { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+  .count b { font-family: 'Orbit', sans-serif; font-weight: 400; font-size: 46px; line-height: 1; }
+  .count span { font-size: 15px; }
+  .dots { display: grid; grid-template-columns: repeat(15, 1fr); gap: 4px; margin-bottom: 6px; }
+  .dots i { display: block; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--ink); }
+  .dots i.on { background: var(--ink); }
+  .dots i.on.ok { background: var(--pink); border-color: var(--pink); }
+  .legend { font-size: 13px; color: var(--ink-soft); margin-bottom: 18px; }
+  .dex-group { font-size: 14px; font-weight: 700; margin: 14px 0 4px; }
+  .dex { list-style: none; margin: 0; padding: 0; border-top: 1.5px solid var(--ink); }
+  .dex li { border-bottom: 1.5px solid var(--ink); }
+  .dex button {
+    width: 100%; text-align: left; background: none; border: none; padding: 7px 2px; cursor: pointer;
+    display: flex; justify-content: space-between; gap: 10px; font-size: 15px;
+  }
+  .dex button:disabled { cursor: default; color: var(--ink-soft); }
+  .dex button:not(:disabled):hover { background: rgba(255,210,63,.45); }
+  .dex small { font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+  .btn {
+    display: block; width: 100%; margin-top: 20px; padding: 13px 16px; border: 2.5px solid var(--ink); border-radius: 6px;
+    background: var(--ink); color: var(--card); font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 4px 4px 0 var(--pink);
+  }
+  .btn:active { transform: translate(2px,2px); box-shadow: 2px 2px 0 var(--pink); }
+  .btn:disabled { background: transparent; color: var(--ink-soft); border-color: var(--ink-soft); box-shadow: none; cursor: not-allowed; transform: none; }
+  .btn.line { background: var(--card); color: var(--ink); }
+
+  /* 시작 */
+  label.f { display: block; font-size: 14px; font-weight: 700; margin: 16px 0 2px; }
+  input[type=text] { width: 100%; padding: 8px 2px; font-size: 20px; border: none; border-bottom: 2.5px solid var(--ink); background: transparent; border-radius: 0; }
+  input[type=text]:focus { outline: none; border-bottom-color: var(--pink); }
+  .err { color: #D1186B; font-size: 14px; min-height: 22px; margin-top: 8px; }
+  .steps { margin: 0; padding-left: 20px; }
+  .steps li { margin-bottom: 4px; }
+
+  /* 카드 */
+  .modal-bg { position: fixed; inset: 0; background: rgba(46,75,168,.35); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .modal-bg.show { display: flex; }
+  .modal {
+    position: relative; width: 100%; max-width: 580px; max-height: 92vh; overflow: auto; padding: 26px 28px 28px;
+    background: var(--card); border: 2.5px solid var(--ink); border-radius: 6px; box-shadow: 9px 9px 0 var(--pink);
+  }
+  .modal h3 { margin: 0; font-size: 26px; line-height: 1.25; padding-right: 30px; }
+  .where { font-size: 14px; color: var(--ink-soft); margin: 4px 0 16px; }
+  .close { position: absolute; top: 14px; right: 16px; border: none; background: none; font-size: 30px; line-height: 1; cursor: pointer; color: var(--ink); }
+  .q { font-weight: 700; font-size: 17px; margin: 0 0 10px; }
+  .opt {
+    display: block; width: 100%; text-align: left; margin: 8px 0; padding: 12px 14px; font-size: 16px; line-height: 1.45;
+    background: transparent; border: 2px solid var(--ink); border-radius: 6px; cursor: pointer;
+  }
+  .opt:hover:not(:disabled) { background: rgba(255,210,63,.35); }
+  .opt:disabled { cursor: default; }
+  .opt.right { background: var(--yellow); font-weight: 700; }
+  .opt.wrong { background: rgba(255,79,160,.22); text-decoration: line-through; }
+  .verdict { font-weight: 700; margin: 0 0 12px; }
+  .origin { background: var(--yellow); padding: 14px 16px; border-radius: 4px; margin-bottom: 14px; }
+  .origin p { margin: 0; }
+  .origin .k { font-size: 13px; font-weight: 700; }
+  .origin .v { font-size: 19px; font-weight: 700; line-height: 1.45; }
+  .meta { font-size: 14px; margin: 0 0 10px; }
+  .story { margin: 0; }
+  .src { font-size: 13px; color: var(--ink-soft); margin-top: 12px; word-break: break-all; }
+  .src a { color: var(--ink); }
+  select, textarea { width: 100%; padding: 10px 12px; font-size: 16px; border: 2px solid var(--ink); border-radius: 6px; background: #fff; }
+  textarea { min-height: 84px; resize: vertical; }
+
+  .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--ink); color: var(--card); padding: 11px 20px; border-radius: 6px; font-size: 15px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 60; }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 860px) {
+    .top { padding: 16px 16px 10px; } .top h1 { font-size: 28px; }
+    .stage { grid-template-columns: 1fr; padding: 0 16px 24px; }
+    .viewport { height: 62vh; min-height: 360px; order: -1; }
+    .switch button { font-size: 16px; padding: 7px 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pin.todo { animation: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 class="display"><span>우리 집과 도시 속</span><span>우주 기술</span></h1>
+  <div class="who" id="who"></div>
+</header>
+
+<main class="stage">
+  <aside>
+    <!-- 시작 -->
+    <section class="panel" id="startPanel">
+      <h2 class="display">달에 가려고 만든 드릴이 왜 우리 집 거실에 있을까?</h2>
+      <p class="lede">NASA가 우주와 하늘을 탐사하려고 개발한 기술 중 일부는 회사로 넘어가 매일 쓰는 물건이 되었어요. 이런 기술을 스핀오프라고 불러요.</p>
+      <ol class="steps">
+        <li>집과 도시를 돌려 보며 노란 동그라미가 달린 물건을 찾아요.</li>
+        <li>그 기술이 원래 무엇을 위해 연구됐는지 맞혀요.</li>
+        <li>15개를 모두 찾으면 생각을 적어 제출해요.</li>
+      </ol>
+      <label class="f" for="sid">학번 다섯 자리</label>
+      <input type="text" id="sid" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="30601">
+      <label class="f" for="sname">이름</label>
+      <input type="text" id="sname" maxlength="20" autocomplete="off">
+      <div class="err" id="startErr"></div>
+      <button class="btn" id="startBtn">탐험 시작</button>
+    </section>
+
+    <!-- 진행 -->
+    <section class="panel hidden" id="progressPanel">
+      <div class="count"><b id="foundNum">0</b><span>/ <span id="foundTotal">15</span>개 찾음, 정답 <span id="rightNum">0</span>개</span></div>
+      <div class="dots" id="dots"></div>
+      <div class="legend">분홍 동그라미는 맞힌 기술, 파란 동그라미는 틀렸지만 찾은 기술이에요.</div>
+      <div class="dex-group">우리 집</div>
+      <ul class="dex" id="dexHome"></ul>
+      <div class="dex-group">우리 도시</div>
+      <ul class="dex" id="dexCity"></ul>
+      <button class="btn" id="finishBtn" disabled>15개를 모두 찾으면 제출할 수 있어요</button>
+    </section>
+
+    <!-- 완료 -->
+    <section class="panel hidden" id="donePanel">
+      <h2 class="display">제출했어요</h2>
+      <p id="doneText" class="lede"></p>
+      <p style="font-size:14px;color:var(--ink-soft)">고치고 싶으면 다시 제출해도 돼요. 마지막에 낸 내용이 저장돼요.</p>
+      <button class="btn line" id="backBtn">탐험으로 돌아가기</button>
+    </section>
+  </aside>
+
+  <div class="viewport" id="viewport">
+    <div class="switch" role="group" aria-label="장면 고르기">
+      <button id="sw-home" aria-pressed="true">우리 집</button>
+      <button id="sw-city" aria-pressed="false">우리 도시</button>
+    </div>
+    <button class="reset" id="resetView">처음 시점으로</button>
+    <div class="pins" id="pins"></div>
+    <div class="howto" id="howto">끌어서 돌려 보고, 휠이나 두 손가락으로 확대해요</div>
+  </div>
+</main>
+
+<!-- 기술 카드 -->
+<div class="modal-bg" id="techModal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="modal">
+    <button class="close" data-close aria-label="닫기">&times;</button>
+    <h3 class="display" id="mTitle"></h3>
+    <div class="where" id="mPlace"></div>
+    <div id="mQuiz">
+      <p class="q">이 물건에 쓰인 기술은 원래 무엇을 위해 연구됐을까요?</p>
+      <div id="mOpts"></div>
+    </div>
+    <div id="mInfo" class="hidden">
+      <p class="verdict" id="mVerdict"></p>
+      <div class="origin"><p class="k">원래 연구한 목적</p><p class="v" id="mOrigin"></p></div>
+      <p class="meta" id="mMeta"></p>
+      <p class="story" id="mStory"></p>
+      <div class="src">출처: <a id="mSrc" target="_blank" rel="noopener">NASA Spinoff</a></div>
+      <button class="btn" data-close>도감에 담기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 제출 -->
+<div class="modal-bg" id="finishModal" role="dialog" aria-modal="true" aria-labelledby="fTitle">
+  <div class="modal">
+    <button class="close" data-close aria-label="닫기">&times;</button>
+    <h3 class="display" id="fTitle">15개를 모두 찾았어요</h3>
+    <div class="where">마지막으로 생각을 정리해 제출해요.</div>
+    <label class="f" for="fav">가장 놀라웠던 기술</label>
+    <select id="fav"></select>
+    <label class="f" for="reason">놀라웠던 이유</label>
+    <textarea id="reason" maxlength="1000" placeholder="예: 매일 쓰는 물건인데 원래는 달에서 쓰려고 만든 기술이라서"></textarea>
+    <label class="f" for="relation">우주 탐사는 내 생활과 어떤 관계가 있을까요?</label>
+    <textarea id="relation" maxlength="1000" placeholder="오늘 찾은 기술을 예로 들어 써 보세요."></textarea>
+    <div class="err" id="finishErr"></div>
+    <button class="btn" id="submitBtn">제출하기</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/* =========================================================
+   GitHub Pages에 올릴 때: Apps Script 웹앱 주소(/exec로 끝남)를 따옴표 안에 붙여넣기
+   Apps Script 안에서 열 때는 비워 둬도 돼요
+   ========================================================= */
+var SUBMIT_URL = '';
+
+/* =========================================================
+   기술 데이터: 문항과 해설은 여기만 고치면 돼요
+   answer: 원래 연구 목적(정답), wrong: 오답 2개
+   ========================================================= */
+var TECHS = [
+  { id:'memory', scene:'home', place:'침실 침대', name:'메모리폼 매트리스',
+    answer:'비행기 사고 때 승객을 보호하는 충격 흡수 좌석 쿠션',
+    wrong:['우주인이 우주 정거장에서 쓰는 침낭','로켓 연료 탱크를 감싸는 단열재'],
+    lab:'NASA 에임스 연구센터', air:true,
+    story:'1966년 NASA 에임스 연구센터는 비행기 사고가 났을 때 승객을 더 잘 보호할 좌석을 연구했어요. 이 연구에 참여한 기술자 찰스 요스트가 눌리면 몸 모양대로 들어가고 천천히 원래대로 돌아오는 폼을 만들었는데, 이것이 템퍼 폼, 지금의 메모리폼이에요. 충격은 잘 흡수하면서도 부드러워서 지금은 매트리스, 베개, 의료용 쿠션 등에 널리 쓰여요.',
+    src:'https://spinoff.nasa.gov/Spinoff2005/ch_6.html' },
+  { id:'thermo', scene:'home', place:'욕실 선반', name:'귀 체온계',
+    answer:'별과 행성의 온도를 재는 적외선 센서',
+    wrong:['우주복 안의 온도를 맞추는 조절 장치','로켓 엔진의 불꽃을 감지하는 경보기'],
+    lab:'NASA 제트추진연구소(JPL), 적외선 천문 위성 IRAS',
+    story:'모든 물체는 온도에 따라 적외선을 내보내요. NASA 제트추진연구소는 멀리 있는 별과 행성이 내보내는 적외선을 측정해 온도를 알아내는 센서를 오랫동안 연구했고, 적외선 천문 위성 IRAS 같은 임무에 썼어요. 1980년대 말 디아텍이라는 회사가 연구소의 도움을 받아 이 기술을 고막에서 나오는 적외선을 재는 체온계로 바꾸었고, 1991년에 2초도 안 걸려 체온을 재는 제품을 내놓았어요.',
+    src:'https://spinoff.nasa.gov/node/9433' },
+  { id:'lens', scene:'home', place:'현관 신발장 위', name:'긁힘 방지 렌즈 코팅',
+    answer:'우주인 헬멧 바이저와 정수용 플라스틱 막의 코팅 연구',
+    wrong:['우주 망원경 거울을 닦는 청소 기술','우주선 창문의 김 서림을 막는 장치'],
+    lab:'NASA 에임스 연구센터',
+    story:'플라스틱 렌즈는 가볍고 잘 깨지지 않지만 쉽게 긁힌다는 단점이 있었어요. NASA 에임스 연구센터는 우주인 헬멧 바이저와 정수 장치에 쓰는 플라스틱 막을 보호하는 코팅을 연구했는데, 선글라스 회사 포스터 그랜트가 NASA의 허가를 받아 이 기술을 렌즈에 적용했어요. 지금 쓰는 안경과 선글라스의 긁힘 방지 코팅 초기 연구에 NASA 기술이 쓰였어요.',
+    src:'https://www.nasa.gov/image-article/scratch-resistant-uv-reflecting-lenses' },
+  { id:'shoe', scene:'home', place:'현관 바닥', name:'운동화 쿠션 밑창',
+    answer:'아폴로 달 탐사 우주복을 만드는 기술',
+    wrong:['달 착륙선 다리의 충격 흡수 장치','우주인이 운동하는 러닝머신 발판'],
+    lab:'아폴로 계획 우주복 제작',
+    story:'아폴로 계획 때 우주복을 만드는 회사에서 일한 기술자 앨 그로스는 우주복 제작 경험을 운동화에 적용했어요. 우주복에 쓰던 압력을 견디는 바깥 껍데기 구조와 성형 방법을 밑창 설계에 응용해서, 오래 신어도 쿠션이 잘 꺼지지 않는 운동화 밑창을 만들었어요.',
+    src:'https://spinoff.nasa.gov/node/9331' },
+  { id:'camera', scene:'home', place:'거실 탁자 위', name:'스마트폰 카메라 이미지 센서',
+    answer:'우주선에 실을 작고 전기를 적게 쓰는 카메라',
+    wrong:['우주 정거장의 감시용 대형 화면','망원경 거울을 깎는 정밀 기계'],
+    lab:'NASA 제트추진연구소(JPL), 행성 탐사선 카메라',
+    story:'1990년대 NASA 제트추진연구소의 에릭 포섬 팀은 탐사선에 실을 카메라를 더 작고 가볍게, 전기를 덜 쓰게 만드는 방법을 연구했어요. 그 결과 카메라 기능을 칩 하나에 담은 CMOS 이미지 센서가 나왔어요. 1995년 연구팀이 회사를 세워 상품으로 만들었고, 배터리와 크기가 중요한 휴대 전화에 딱 맞아서 지금은 거의 모든 스마트폰 카메라에 쓰여요.',
+    src:'https://spinoff.nasa.gov/Spinoff2017/cg_1.html' },
+  { id:'vacuum', scene:'home', place:'거실 충전대', name:'무선 손 청소기',
+    answer:'아폴로 우주인이 달에서 땅을 뚫어 시료를 얻는 무선 드릴',
+    wrong:['우주선 안을 떠다니는 먼지를 빨아들이는 장치','화성 탐사 로버의 바퀴'],
+    lab:'아폴로 달 탐사, 블랙앤데커',
+    story:'달에는 전기 콘센트가 없어요. 그래서 NASA는 블랙앤데커 회사와 함께 배터리로 움직이는 가볍고 강한 드릴을 만들어, 아폴로 우주인이 달의 땅속 시료를 채취하게 했어요. 이때 회사는 전기를 최소한으로 쓰도록 모터를 설계하는 컴퓨터 프로그램을 만들었고, 이 경험이 무선 공구와 1979년에 나온 무선 손 청소기로 이어졌어요.',
+    src:'https://www.nasa.gov/offices/oct/40-years-of-nasa-spinoff/dustbuster/' },
+  { id:'water', scene:'home', place:'주방 조리대', name:'가정용 정수 필터',
+    answer:'아폴로 우주선의 마실 물을 깨끗하게 지키는 정수 장치 연구',
+    wrong:['화성의 얼음을 녹여 물을 만드는 장치','로켓 엔진을 식히는 냉각수 장치'],
+    lab:'NASA 유인우주센터(지금의 존슨우주센터), 아폴로 계획',
+    story:'우주선에서는 물이 아주 귀해서 깨끗하게 보관하는 것이 중요해요. 1960년대 NASA는 은 이온을 물에 내보내 세균을 없애는 작고 가벼운 정수 장치를 아폴로 우주선용으로 연구했어요. 이 장치가 실제 임무에 실리지는 않았지만, 그 연구 자료를 바탕으로 여러 회사가 가정용 정수 필터와 수영장 정화 장치를 만들었어요.',
+    src:'https://spinoff.nasa.gov/node/10366' },
+  { id:'formula', scene:'home', place:'주방 조리대', name:'분유 속 영양 성분 DHA와 ARA',
+    answer:'오랜 우주 비행에서 식량과 산소를 얻기 위한 미세조류 연구',
+    wrong:['우주인이 먹는 비타민 알약','우주에서 식물을 키우는 비료'],
+    lab:'NASA 장기 우주 비행 연구',
+    story:'먼 우주로 오래 여행하려면 우주선 안에서 식량과 산소를 만들어야 해요. NASA의 연구를 맡은 과학자들은 이를 위해 미세조류를 연구하다가 DHA라는 영양 성분을 많이 만드는 조류를 찾아냈어요. 이 과학자들이 세운 회사는 조류의 DHA와 곰팡이에서 얻은 ARA를 섞어 분유에 넣는 성분을 만들었어요. 두 성분은 모유에는 있지만 당시 분유에는 거의 없던 성분이에요.',
+    src:'https://spinoff.nasa.gov/node/10528' },
+  { id:'groove', scene:'city', place:'빗길 도로', name:'홈 파인 도로',
+    answer:'비 오는 날 활주로에서 비행기가 미끄러지지 않게 하는 연구',
+    wrong:['달 탐사차 바퀴 자국 분석','로켓 발사대의 빗물 배수로'],
+    lab:'NASA 랭글리 연구센터, 우주왕복선 착륙 활주로', air:true,
+    story:'비 오는 날 바퀴와 바닥 사이에 물이 끼면 바퀴가 떠서 미끄러지는데, 이것을 수막현상이라고 해요. NASA 랭글리 연구센터는 활주로에 가는 홈을 파서 물이 빠져나가게 하는 방법을 연구했고, 1967년 미국 공항 활주로에 시험 적용했어요. 우주왕복선이 착륙하는 활주로에도 쓰였지요. 이후 고속도로, 계단, 주차장으로 퍼졌고, 미국 캘리포니아에서는 홈을 판 뒤 빗길 사고가 크게 줄었다는 조사도 있어요.',
+    src:'https://www.nasa.gov/offices/oct/40-years-of-nasa-spinoff/safety-grooving' },
+  { id:'pbi', scene:'city', place:'소방서 앞 전시대', name:'방화복 섬유 PBI',
+    answer:'아폴로 1호 화재 이후 우주복과 우주선에 쓸 불에 강한 섬유 개발',
+    wrong:['우주왕복선의 열 차단 타일','인공위성의 햇빛 반사 담요'],
+    lab:'아폴로 1호 사고 이후 NASA 소재 연구',
+    story:'1967년 아폴로 1호 지상 시험 중 화재로 우주인 3명이 목숨을 잃었어요. 그 뒤 NASA는 불에 잘 타지 않는 소재 연구에 힘을 쏟았고, 한 회사와 계약해 열과 불꽃에 강한 PBI 섬유로 우주복과 우주선용 옷감을 만들었어요. 이 소재는 1978년 미국 소방관 방화복에 도입되었고, 지금도 소방관과 군인 등이 입는 보호복에 쓰이고 있어요.',
+    src:'https://spinoff.nasa.gov/node/10564' },
+  { id:'breath', scene:'city', place:'소방서 앞', name:'소방관 공기호흡기',
+    answer:'아폴로 우주인이 달에서 메고 다닌 휴대용 생명 유지 장치',
+    wrong:['우주선의 비상용 산소마스크','잠수함의 공기 정화 장치'],
+    lab:'NASA 존슨우주센터',
+    story:'1970년대 초 소방관들은 공기호흡기가 너무 무겁고 불편해서 화재 현장에서 쓰지 않는 경우가 많았어요. NASA 존슨우주센터는 아폴로 우주인이 달에서 메고 다닌 생명 유지 장치 기술을 응용해 4년 동안 새 공기호흡기를 개발했어요. 고압 복합 소재 공기통을 써서 무게를 약 3분의 1 줄였고, 시야가 넓은 마스크와 공기가 떨어지면 알려 주는 경보 장치도 넣었어요.',
+    src:'https://spinoff.nasa.gov/node/9518' },
+  { id:'solar', scene:'city', place:'아파트 옥상', name:'고효율 태양전지판',
+    answer:'태양광으로 나는 NASA 무인 비행기 패스파인더와 헬리오스',
+    wrong:['인공위성의 배터리 충전기','달 기지의 비상 발전기'],
+    lab:'NASA 드라이든 비행연구센터(지금의 암스트롱 비행연구센터)', air:true,
+    story:'NASA는 날개 위에 태양전지를 깔고 햇빛만으로 아주 높이 오래 나는 무인 비행기 패스파인더와 헬리오스를 시험했어요. 썬파워라는 회사가 이 비행기에 쓸 가볍고 효율이 높은 태양전지를 만들었고, 헬리오스는 2001년 29 km가 넘는 높이까지 올라갔어요. 회사는 이 경험을 바탕으로 건물 지붕에 올리는 고효율 태양전지판을 만들었어요.',
+    src:'https://spinoff.nasa.gov/Spinoff2005/er_3.html' },
+  { id:'winglet', scene:'city', place:'하늘 위 비행기', name:'비행기 날개 끝 윙렛',
+    answer:'1970년대 석유 위기 때 비행기 연료를 아끼려는 NASA 항공 연구',
+    wrong:['우주왕복선의 착륙용 날개','로켓 방향을 조절하는 꼬리날개'],
+    lab:'NASA 랭글리 연구센터', air:true,
+    story:'1970년대 석유 값이 크게 오르자 NASA 랭글리 연구센터의 리처드 휘트콤은 날개 끝에 작은 날개를 세우면 공기 저항이 줄어든다는 생각을 시험했어요. 날개 끝에서 생기는 소용돌이를 줄여 주는 이 윙렛은 1979년부터 1980년까지 진행한 비행 시험에서 효과가 확인됐고, 지금은 많은 여객기에 달려 연료를 약 4~6% 아껴 줘요.',
+    src:'https://spinoff.nasa.gov/node/10666' },
+  { id:'cutter', scene:'city', place:'교통사고 현장', name:'구조용 절단기',
+    answer:'우주왕복선 부품을 분리할 때 쓰는 작은 화약 카트리지',
+    wrong:['우주 쓰레기를 자르는 로봇 팔','달 암석을 자르는 절단기'],
+    lab:'NASA 제트추진연구소(JPL), 우주왕복선 분리 장치',
+    story:'로켓과 우주선은 비행 중 필요 없는 부분을 정확한 순간에 떼어 내야 해서, 작은 화약의 힘으로 볼트를 끊는 분리 장치를 써요. 하이시어라는 회사가 NASA 제트추진연구소와 함께 이 화약 카트리지를 작게 만들어, 사고 차량에 갇힌 사람을 구할 때 쓰는 절단기를 만들었어요. 기존 장비보다 가볍고 값도 싸서 구조 대원들이 쓰기 좋아졌어요.',
+    src:'https://spinoff.nasa.gov/node/9422' },
+  { id:'gps', scene:'city', place:'도시 밖 농장', name:'자율주행 트랙터의 정밀 GPS',
+    answer:'GPS 위성의 궤도와 시계 오차를 실시간으로 바로잡는 기술',
+    wrong:['화성 로버가 혼자 길을 찾는 카메라','인공위성의 태양전지판'],
+    lab:'NASA 제트추진연구소(JPL), GPS 위성 추적망',
+    story:'GPS 신호를 그대로 쓰면 위성 시계의 오차나 궤도 오차 때문에 위치가 9 m 정도까지 틀릴 수 있어요. NASA 제트추진연구소는 전 세계 지상국에서 GPS 위성을 추적해 이 오차를 실시간으로 바로잡는 기술을 개발했어요. 농기계 회사 존디어가 이 기술을 써서 수 cm 단위로 정확하게 혼자 달리는 트랙터를 만들었고, 같은 기술이 긴급 전화의 위치를 찾는 데도 쓰여요.',
+    src:'https://spinoff.nasa.gov/node/10901' }
+];
+
+/* =========================================================
+   상태와 공통 함수
+   ========================================================= */
+var state = { sid:'', name:'', started:false, scene:'home', found:{} };
+var hasGL = false;
+function $(id){ return document.getElementById(id); }
+function byId(id){ for (var i=0;i<TECHS.length;i++) if (TECHS[i].id===id) return TECHS[i]; return null; }
+function shuffle(a){ a=a.slice(); for (var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(function(){ t.classList.remove('show'); }, 2600); }
+function foundCount(){ return Object.keys(state.found).length; }
+function rightCount(){ var n=0; for (var k in state.found) if (state.found[k].correct) n++; return n; }
+function saveLocal(){ try { localStorage.setItem('spaceHC_'+state.sid, JSON.stringify({ name:state.name, found:state.found })); } catch(e) {} }
+function loadLocal(sid){ try { var s = localStorage.getItem('spaceHC_'+sid); return s ? JSON.parse(s) : null; } catch(e) { return null; } }
+var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* =========================================================
+   3D 장면
+   ========================================================= */
+var C = { ink:0x2E4BA8, pink:0xFF4FA0, yellow:0xFFD23F, paper:0xECEEF0, white:0xFAFAF6, sky:0xBCD3F2,
+          mint:0x8FD0AE, lilac:0xC6B8EE, gray:0xA3ACC2, road:0x4B5784, wood:0xF2D6A2, skin:0xF6D2C0,
+          plinth:0xD9DFE8, gold:0xD9B44A, green:0x5DAE6B, field:0xE6E07C };
+var renderer, camera, controls, scenes = {}, techObjects = {}, anchors = {}, pinEls = {};
+var hovered = null, planeObj = null, satObj = null;
+var VIEWS = {
+  home: { pos:[0, 4.9, 23.5], target:[0, 3.2, -0.5] },
+  city: { pos:[3, 18, 33], target:[1, 4.2, 0] }
+};
+
+function initGL(){
+  var vp = $('viewport');
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias:true });
+  } catch (e) { return false; }
+  if (!renderer || !renderer.getContext()) return false;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(C.paper, 1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  vp.insertBefore(renderer.domElement, vp.firstChild);
+
+  camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.enablePan = false;
+  controls.minPolarAngle = 0.45; controls.maxPolarAngle = 1.42;
+  controls.minAzimuthAngle = -1.0; controls.maxAzimuthAngle = 1.0;
+  controls.minDistance = 9; controls.maxDistance = 80;
+
+  scenes.home = buildHome();
+  scenes.city = buildCity();
+  [scenes.home, scenes.city].forEach(function(s){ s.updateMatrixWorld(true); });
+  TECHS.forEach(function(t){
+    var o = techObjects[t.id]; if (!o) return;
+    var box = new THREE.Box3().setFromObject(o);
+    var ax = (box.min.x+box.max.x)/2, ay = box.max.y + 0.5, az = (box.min.z+box.max.z)/2;
+    // 집 1층 물건은 2층 바닥에 가리지 않게 물건 앞쪽, 낮은 곳에 표시
+    if (t.scene === 'home' && box.min.y < 3) { ay = Math.min(ay, 2.05); az = box.max.z + 0.25; }
+    anchors[t.id] = new THREE.Vector3(ax, ay, az);
+  });
+  setView('home', true);
+  resize();
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(vp); else window.addEventListener('resize', resize);
+  bindPointer();
+  requestAnimationFrame(loop);
+  return true;
+}
+
+var gradTex = null;
+function mat(color){
+  if (!gradTex) {
+    gradTex = new THREE.DataTexture(new Uint8Array([150,150,150,255, 205,205,205,255, 255,255,255,255]), 3, 1, THREE.RGBAFormat);
+    gradTex.minFilter = THREE.NearestFilter; gradTex.magFilter = THREE.NearestFilter; gradTex.needsUpdate = true;
+  }
+  return new THREE.MeshToonMaterial({ color: color, gradientMap: gradTex });
+}
+var EDGE = null, CAST = true;
+function addMesh(parent, geo, color, x, y, z, rot, noEdge){
+  var m = new THREE.Mesh(geo, mat(color));
+  m.position.set(x, y, z);
+  if (rot) m.rotation.set(rot[0]||0, rot[1]||0, rot[2]||0);
+  m.castShadow = CAST; m.receiveShadow = true;
+  if (!noEdge) {
+    if (!EDGE) EDGE = new THREE.LineBasicMaterial({ color: C.ink, transparent:true, opacity:0.85 });
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 28), EDGE));
+  }
+  parent.add(m); return m;
+}
+// 모든 좌표는 물체의 가운데 기준
+function box(p,w,h,d,c,x,y,z,rot,ne){ return addMesh(p, new THREE.BoxGeometry(w,h,d), c, x,y,z, rot, ne); }
+function cyl(p,rt,rb,h,c,x,y,z,rot,seg){ return addMesh(p, new THREE.CylinderGeometry(rt,rb,h,seg||20), c, x,y,z, rot); }
+function cone(p,r,h,c,x,y,z,rot,seg){ return addMesh(p, new THREE.ConeGeometry(r,h,seg||20), c, x,y,z, rot); }
+function ball(p,r,c,x,y,z){ return addMesh(p, new THREE.SphereGeometry(r,18,12), c, x,y,z, null, true); }
+function techGroup(scene, id, x, y, z, s){
+  var g = new THREE.Group(); g.position.set(x||0, y||0, z||0); if (s) g.scale.setScalar(s);
+  g.userData.tech = id; techObjects[id] = g; scene.add(g); return g;
+}
+function lights(s, extent){
+  s.add(new THREE.AmbientLight(0xffffff, 0.62));
+  var d = new THREE.DirectionalLight(0xffffff, 0.62);
+  d.position.set(10, 22, 14); d.castShadow = true;
+  d.shadow.mapSize.set(2048, 2048);
+  var sc = d.shadow.camera; sc.left = -extent; sc.right = extent; sc.top = extent; sc.bottom = -extent; sc.near = 1; sc.far = 80;
+  d.shadow.bias = -0.0008; d.shadow.radius = 3;
+  s.add(d);
+}
+
+function buildHome(){
+  var s = new THREE.Scene(); lights(s, 16);
+  var H = 0.3, F2 = 3.6;
+  // 받침과 잔디
+  box(s, 19, 0.7, 12.5, C.plinth, 0, -0.35, 0);
+  box(s, 19, 0.06, 12.5, C.mint, 0, 0.03, 0, null, true);
+  box(s, 2.2, 0.08, 3.4, C.wood, -4.8, 0.06, 5.2, null, true);
+  // 바닥과 벽 (그림자를 드리우지 않게 해서 방 안이 어둡지 않게)
+  CAST = false;
+  box(s, 12, H, 8, C.wood, 0, H/2, 0);
+  box(s, 12, 0.3, 8, C.wood, 0, 3.45, 0);
+  box(s, 12.2, 0.25, 8.2, C.white, 0, 6.725, 0);
+  box(s, 12, 6.3, 0.25, C.white, 0, 3.45, -3.875);
+  box(s, 0.25, 6.3, 8, C.white, -5.875, 3.45, 0);
+  box(s, 0.25, 6.3, 8, C.white, 5.875, 3.45, 0);
+  box(s, 0.2, 3.0, 8, C.white, 1, 5.1, 0);
+  box(s, 0.2, 3.0, 8, C.white, -2.5, 1.8, 0);
+  box(s, 0.2, 3.0, 8, C.white, 2, 1.8, 0);
+  // 방 벽지
+  box(s, 6.6, 2.9, 0.03, 0xDCD3F5, -2.5, 5.1, -3.74, null, true);
+  box(s, 4.6, 2.9, 0.03, 0xCFE4F7, 3.45, 5.1, -3.74, null, true);
+  box(s, 3.2, 2.9, 0.03, 0xFBE0EC, -4.2, 1.8, -3.74, null, true);
+  box(s, 4.3, 2.9, 0.03, 0xFFF0BC, -0.25, 1.8, -3.74, null, true);
+  box(s, 3.7, 2.9, 0.03, 0xD5EFE2, 3.95, 1.8, -3.74, null, true);
+  // 지붕
+  var roofAng = Math.atan(3.15/6.6), roofLen = Math.sqrt(6.6*6.6 + 3.15*3.15) + 0.6;
+  box(s, roofLen, 0.32, 9, C.pink, -3.3, 8.45, 0, [0,0, roofAng]);
+  box(s, roofLen, 0.32, 9, C.pink, 3.3, 8.45, 0, [0,0,-roofAng]);
+  var tri = new THREE.Shape(); tri.moveTo(-6,0); tri.lineTo(6,0); tri.lineTo(0,3.15); tri.lineTo(-6,0);
+  addMesh(s, new THREE.ExtrudeGeometry(tri, { depth:0.25, bevelEnabled:false }), C.white, 0, 6.85, -4.0);
+  cyl(s, 0.55, 0.55, 0.12, C.sky, 0, 8.0, -3.7, [Math.PI/2,0,0]);
+  box(s, 0.9, 1.6, 0.9, C.lilac, 3.6, 9.2, -1.5);
+
+  CAST = true;
+  // 침실: 메모리폼 매트리스
+  box(s, 2.2, 1.4, 0.1, C.sky, -0.6, 5.1, -3.7);
+  box(s, 0.08, 1.4, 0.12, C.white, -0.6, 5.1, -3.66, null, true);
+  var bed = techGroup(s, 'memory');
+  box(bed, 3.2, 0.45, 2.2, C.wood, -3.5, F2+0.225, -2.55);
+  box(bed, 0.25, 1.3, 2.2, C.wood, -5.2, F2+0.65, -2.55);
+  box(bed, 3.0, 0.42, 2.05, C.yellow, -3.45, F2+0.66, -2.55);
+  box(bed, 0.7, 0.22, 1.4, C.white, -4.6, F2+0.98, -2.55);
+  box(bed, 1.8, 0.12, 2.1, C.sky, -2.85, F2+0.93, -2.55);
+  box(s, 0.7, 0.7, 0.7, C.wood, -1.2, F2+0.35, -3.2);
+  cyl(s, 0.05, 0.05, 0.5, C.ink, -1.2, F2+0.95, -3.2);
+  cone(s, 0.28, 0.35, C.yellow, -1.2, F2+1.3, -3.2);
+  cyl(s, 1.2, 1.2, 0.03, C.lilac, -2.6, F2+0.02, 0.6, null, 32);
+
+  // 욕실: 귀 체온계
+  box(s, 2.6, 0.8, 1.3, C.white, 4.5, F2+0.4, -3.0);
+  box(s, 2.3, 0.05, 1.0, C.sky, 4.5, F2+0.75, -3.0, null, true);
+  box(s, 1.3, 1.0, 0.3, C.white, 2.5, 5.3, -3.6);
+  box(s, 1.1, 0.8, 0.03, C.sky, 2.5, 5.3, -3.44, null, true);
+  box(s, 1.6, 0.08, 0.5, C.gray, 2.5, 4.4, -3.5);
+  var th = techGroup(s, 'thermo', 2.45, 4.62, -3.45);
+  cyl(th, 0.17, 0.17, 0.7, C.pink, 0, 0, 0, [0,0,Math.PI/2]);
+  cone(th, 0.17, 0.3, C.white, 0.5, 0, 0, [0,0,-Math.PI/2]);
+  box(th, 0.28, 0.14, 0.02, C.white, -0.1, 0.04, 0.17, null, true);
+  cyl(s, 0.28, 0.22, 0.45, C.pink, 5.4, F2+0.225, 1.2);
+  ball(s, 0.42, C.mint, 5.4, F2+0.75, 1.2);
+
+  // 현관: 선글라스, 운동화
+  box(s, 1.2, 2.3, 0.12, C.lilac, -5.0, H+1.15, -3.7);
+  ball(s, 0.08, C.yellow, -4.6, H+1.1, -3.6);
+  box(s, 1.5, 1.1, 0.8, C.white, -3.4, H+0.55, -3.35);
+  var gl = techGroup(s, 'lens', -3.4, H+1.25, -3.2);
+  cyl(gl, 0.24, 0.24, 0.06, C.ink, -0.3, 0.06, 0, [Math.PI/2,0,0]);
+  cyl(gl, 0.24, 0.24, 0.06, C.ink, 0.3, 0.06, 0, [Math.PI/2,0,0]);
+  box(gl, 0.16, 0.05, 0.05, C.ink, 0, 0.14, 0);
+  box(gl, 0.04, 0.04, 0.6, C.ink, -0.54, 0.1, -0.3);
+  box(gl, 0.04, 0.04, 0.6, C.ink, 0.54, 0.1, -0.3);
+  var sh = techGroup(s, 'shoe', -4.6, H, 0.9, 1.2);
+  [0, 0.55].forEach(function(dz){
+    box(sh, 0.9, 0.12, 0.38, C.white, 0, 0.06, dz);
+    box(sh, 0.62, 0.32, 0.36, C.pink, -0.12, 0.28, dz);
+    cyl(sh, 0.17, 0.17, 0.36, C.pink, 0.22, 0.2, dz, [Math.PI/2,0,0]);
+  });
+
+  // 거실: 스마트폰, 무선 청소기
+  box(s, 3.0, 0.5, 1.0, C.pink, -0.3, H+0.35, -3.2);
+  box(s, 3.0, 0.9, 0.3, C.pink, -0.3, H+0.9, -3.6);
+  box(s, 0.3, 0.75, 1.0, C.pink, -1.95, H+0.45, -3.2);
+  box(s, 0.3, 0.75, 1.0, C.pink, 1.35, H+0.45, -3.2);
+  box(s, 1.2, 0.8, 0.05, C.yellow, -0.3, 2.45, -3.7);
+  box(s, 1.0, 0.6, 0.02, C.sky, -0.3, 2.45, -3.67, null, true);
+  cyl(s, 1.5, 1.5, 0.03, C.lilac, -0.3, H+0.02, -0.9, null, 32);
+  box(s, 1.8, 0.1, 0.9, C.wood, -0.3, H+0.6, -1.0);
+  [[-1.1,-1.35],[0.5,-1.35],[-1.1,-0.65],[0.5,-0.65]].forEach(function(p){ box(s, 0.08, 0.55, 0.08, C.wood, p[0], H+0.28, p[1]); });
+  var ph = techGroup(s, 'camera', -0.3, H+0.65, -1.0);
+  box(ph, 0.3, 0.1, 0.25, C.gray, 0, 0.05, 0);
+  box(ph, 0.46, 0.86, 0.07, C.ink, 0, 0.5, 0, [-0.18,0,0]);
+  box(ph, 0.38, 0.7, 0.02, C.sky, 0, 0.5, 0.04, [-0.18,0,0], true);
+  var vc = techGroup(s, 'vacuum', 1.55, H, -3.3);
+  box(vc, 0.45, 0.35, 0.25, C.gray, 0, 2.3, -0.3);
+  cyl(vc, 0.24, 0.24, 0.8, C.yellow, 0, 1.75, 0);
+  box(vc, 0.12, 0.4, 0.3, C.yellow, 0, 2.2, 0.15);
+  cyl(vc, 0.07, 0.07, 1.25, C.gray, 0, 0.75, 0);
+  box(vc, 0.55, 0.12, 0.28, C.ink, 0, 0.08, 0.05);
+  cyl(s, 0.05, 0.05, 2.0, C.ink, -2.0, H+1.0, -3.2);
+  cone(s, 0.35, 0.45, C.yellow, -2.0, H+2.1, -3.2);
+
+  // 주방: 정수기, 분유
+  box(s, 3.6, 1.0, 1.0, C.white, 3.95, H+0.5, -3.3);
+  box(s, 3.7, 0.1, 1.1, C.gray, 3.95, H+1.05, -3.28);
+  box(s, 3.6, 0.8, 0.5, C.mint, 3.95, 2.6, -3.55);
+  var wt = techGroup(s, 'water', 2.85, H+1.1, -3.3);
+  box(wt, 0.55, 0.75, 0.5, C.sky, 0, 0.375, 0);
+  box(wt, 0.4, 0.22, 0.02, C.white, 0, 0.5, 0.26, null, true);
+  box(wt, 0.08, 0.18, 0.12, C.ink, 0, 0.2, 0.3);
+  var fm = techGroup(s, 'formula', 4.9, H+1.1, -3.25);
+  cyl(fm, 0.15, 0.15, 0.5, C.white, -0.3, 0.25, 0);
+  cyl(fm, 0.14, 0.14, 0.3, C.yellow, -0.3, 0.16, 0);
+  cone(fm, 0.1, 0.2, C.yellow, -0.3, 0.6, 0);
+  cyl(fm, 0.27, 0.27, 0.55, C.pink, 0.3, 0.275, 0);
+  cyl(fm, 0.28, 0.28, 0.08, C.ink, 0.3, 0.59, 0);
+  cyl(s, 0.03, 0.03, 0.9, C.ink, 4.0, 2.85, -1.2);
+  cone(s, 0.4, 0.4, C.yellow, 4.0, 2.25, -1.2);
+
+  // 바깥
+  cyl(s, 0.18, 0.22, 1.2, C.wood, 8.0, 0.6, -2.5);
+  cone(s, 1.2, 2.0, C.mint, 8.0, 2.0, -2.5);
+  cone(s, 0.9, 1.6, C.mint, 8.0, 3.1, -2.5);
+  ball(s, 0.6, C.mint, -7.6, 0.45, 2.5); ball(s, 0.45, C.mint, -8.3, 0.35, 3.3);
+  cyl(s, 0.06, 0.06, 1.1, C.ink, 7.5, 0.55, 3.8);
+  box(s, 0.5, 0.4, 0.7, C.pink, 7.5, 1.25, 3.8);
+  return s;
+}
+
+function buildCity(){
+  var s = new THREE.Scene(); lights(s, 24);
+  box(s, 33, 0.8, 23, C.plinth, 0, -0.4, 0);
+  box(s, 33, 0.06, 23, C.mint, 0, 0.03, 0, null, true);
+  // 도로와 인도
+  box(s, 33, 0.08, 4.2, C.road, 0, 0.08, 6.2, null, true);
+  box(s, 33, 0.14, 1.3, C.white, 0, 0.1, 3.45);
+  [-14,-3,1,5,9,13].forEach(function(x){ box(s, 1.6, 0.02, 0.18, C.white, x, 0.13, 6.2, null, true); });
+  // 홈 파인 도로
+  var gv = techGroup(s, 'groove', -9, 0, 6.2);
+  box(gv, 7, 0.09, 3.9, 0x5A6797, 0, 0.09, 0, null, true);
+  for (var i=0; i<18; i++) box(gv, 0.08, 0.06, 3.7, 0x8A96C4, -3.25 + i*0.38, 0.16, 0, null, true);
+  cyl(gv, 0.55, 0.55, 0.02, C.sky, -2, 0.16, 0.8, null, 24);
+  cyl(gv, 0.4, 0.4, 0.02, C.sky, 1.4, 0.16, -0.9, null, 24);
+  cyl(gv, 0.35, 0.35, 0.02, C.sky, 2.6, 0.16, 1.2, null, 24);
+
+  // 소방서
+  box(s, 7, 4.4, 5, C.pink, -10, 2.2, -3);
+  box(s, 7.4, 0.35, 5.4, C.ink, -10, 4.55, -3);
+  box(s, 2.1, 2.7, 0.1, C.white, -11.4, 1.35, -0.48);
+  box(s, 2.1, 2.7, 0.1, C.white, -8.6, 1.35, -0.48);
+  box(s, 3.2, 0.6, 0.1, C.yellow, -10, 3.5, -0.48);
+  // 방화복
+  var pb = techGroup(s, 'pbi', -13.0, 0, 1.5, 1.25);
+  cyl(pb, 0.4, 0.4, 0.08, C.ink, 0, 0.04, 0);
+  cyl(pb, 0.04, 0.04, 1.0, C.ink, 0, 0.5, 0);
+  box(pb, 0.9, 1.1, 0.45, C.gold, 0, 1.5, 0);
+  box(pb, 0.25, 0.9, 0.3, C.gold, -0.58, 1.55, 0, [0,0,0.15]);
+  box(pb, 0.25, 0.9, 0.3, C.gold, 0.58, 1.55, 0, [0,0,-0.15]);
+  box(pb, 0.92, 0.1, 0.47, C.yellow, 0, 1.25, 0, null, true);
+  box(pb, 0.92, 0.1, 0.47, C.yellow, 0, 1.6, 0, null, true);
+  box(pb, 0.5, 0.18, 0.4, C.gold, 0, 2.12, 0);
+  // 소방관 공기호흡기
+  var br = techGroup(s, 'breath', -7.0, 0, 1.5, 1.3);
+  box(br, 0.22, 0.75, 0.25, C.ink, -0.15, 0.375, 0);
+  box(br, 0.22, 0.75, 0.25, C.ink, 0.15, 0.375, 0);
+  box(br, 0.7, 0.85, 0.42, C.yellow, 0, 1.17, 0);
+  box(br, 0.72, 0.08, 0.44, C.white, 0, 1.0, 0, null, true);
+  cyl(br, 0.17, 0.17, 0.8, C.gray, 0, 1.25, -0.35);
+  ball(br, 0.24, C.skin, 0, 1.85, 0);
+  cyl(br, 0.3, 0.32, 0.2, C.pink, 0, 2.05, 0);
+  box(br, 0.32, 0.22, 0.12, C.ink, 0, 1.82, 0.22);
+
+  // 아파트와 태양전지판
+  box(s, 5, 9, 5, C.lilac, -1.5, 4.5, -4.5);
+  [-1.5,0,1.5].forEach(function(dx){ [1.6,3.1,4.6,6.1,7.6].forEach(function(y){ box(s, 0.9, 0.9, 0.06, C.sky, -1.5+dx, y, -1.98, null, true); }); });
+  box(s, 1.0, 1.4, 0.06, C.ink, -1.5, 0.7, -1.98, null, true);
+  var so = techGroup(s, 'solar', -1.5, 9, -4.5);
+  [[-1.2,-1.1],[1.2,-1.1],[-1.2,1.0],[1.2,1.0]].forEach(function(p){
+    box(so, 2.0, 0.08, 1.3, C.ink, p[0], 0.55, p[1], [-0.45,0,0]);
+    box(so, 0.08, 0.5, 0.08, C.gray, p[0], 0.25, p[1]+0.4);
+  });
+  // 다른 건물
+  box(s, 4, 6, 4, C.sky, 5, 3, -5);
+  [0.8,2.0,3.2,4.4].forEach(function(y){ box(s, 3.4, 0.5, 0.06, C.yellow, 5, y+0.6, -2.98, null, true); });
+  box(s, 3, 2.5, 3, C.yellow, 10, 1.25, -3.5);
+  box(s, 3.2, 0.12, 1.0, C.pink, 10, 2.0, -1.6, [0.35,0,0]);
+  [-15,-5.5,2.5,8].forEach(function(x){ cyl(s, 0.12, 0.15, 0.8, C.wood, x, 0.4, 2.3); cone(s, 0.7, 1.6, C.mint, x, 1.55, 2.3); });
+
+  // 사고 현장: 구조용 절단기
+  var car = new THREE.Group(); car.position.set(3.6, 0, 6.6); car.rotation.y = 0.35; s.add(car);
+  box(car, 2.7, 0.7, 1.3, C.pink, 0, 0.62, 0);
+  box(car, 1.5, 0.6, 1.2, C.sky, -0.2, 1.25, 0);
+  [[-0.9,0.65],[0.9,0.65],[-0.9,-0.65],[0.9,-0.65]].forEach(function(p){ cyl(car, 0.3, 0.3, 0.2, C.ink, p[0], 0.3, p[1], [Math.PI/2,0,0]); });
+  cone(s, 0.2, 0.5, C.yellow, 1.3, 0.38, 7.6); cone(s, 0.2, 0.5, C.yellow, 0.6, 0.38, 5.0);
+  var ct = techGroup(s, 'cutter', 6.0, 0.9, 7.0, 1.4);
+  box(ct, 0.9, 0.32, 0.32, C.yellow, 0, 0, 0);
+  cyl(ct, 0.06, 0.06, 0.5, C.ink, 0.15, 0.3, 0);
+  box(ct, 0.45, 0.08, 0.1, C.gray, -0.62, 0.06, 0, [0,0,0.25]);
+  box(ct, 0.45, 0.08, 0.1, C.gray, -0.62, -0.06, 0, [0,0,-0.25]);
+  box(ct, 0.25, 0.25, 0.25, C.pink, 0.55, 0, 0);
+
+  // 비행기: 윙렛
+  var pl = techGroup(s, 'winglet', 4.5, 11.2, -1.5);
+  cyl(pl, 0.45, 0.45, 6, C.white, 0, 0, 0, [0,0,Math.PI/2]);
+  ball(pl, 0.45, C.white, 3, 0, 0);
+  cone(pl, 0.45, 1.0, C.white, -3.5, 0, 0, [0,0,Math.PI/2]);
+  box(pl, 1.4, 0.1, 7.2, 0xD4DCEF, 0.3, -0.1, 0);
+  box(pl, 0.55, 0.95, 0.12, C.pink, -0.05, 0.35, 3.62, [0,0,-0.2]);
+  box(pl, 0.55, 0.95, 0.12, C.pink, -0.05, 0.35, -3.62, [0,0,-0.2]);
+  box(pl, 0.8, 1.2, 0.1, C.ink, -3.6, 0.7, 0);
+  box(pl, 0.7, 0.08, 2.2, 0xD4DCEF, -3.6, 0.1, 0);
+  for (var w=0; w<6; w++) box(pl, 0.2, 0.18, 0.02, C.ink, 2.2 - w*0.6, 0.15, 0.45, null, true);
+  planeObj = pl; pl.userData.baseY = pl.position.y;
+
+  // 농장과 트랙터
+  box(s, 5.5, 0.12, 12, C.field, 13.5, 0.1, -3.5, null, true);
+  for (var r=0; r<9; r++) box(s, 5.3, 0.06, 0.12, 0xB9C24A, 13.5, 0.19, -9 + r*1.3, null, true);
+  var tr = techGroup(s, 'gps', 13.5, 0, -3, 1.25);
+  box(tr, 1.5, 0.7, 0.95, C.green, 0.2, 0.75, 0);
+  box(tr, 0.85, 0.85, 0.85, C.sky, -0.25, 1.52, 0);
+  box(tr, 1.0, 0.1, 1.0, C.ink, -0.25, 2.0, 0);
+  addMesh(tr, new THREE.SphereGeometry(0.2, 16, 8, 0, Math.PI*2, 0, Math.PI/2), C.yellow, -0.25, 2.05, 0);
+  cyl(tr, 0.48, 0.48, 0.3, C.ink, -0.45, 0.48, 0.6, [Math.PI/2,0,0]);
+  cyl(tr, 0.48, 0.48, 0.3, C.ink, -0.45, 0.48, -0.6, [Math.PI/2,0,0]);
+  cyl(tr, 0.28, 0.28, 0.25, C.ink, 0.75, 0.28, 0.55, [Math.PI/2,0,0]);
+  cyl(tr, 0.28, 0.28, 0.25, C.ink, 0.75, 0.28, -0.55, [Math.PI/2,0,0]);
+  // 위성과 신호
+  var sat = new THREE.Group(); sat.position.set(13.5, 12.6, -3); s.add(sat);
+  box(sat, 0.8, 0.8, 0.8, C.yellow, 0, 0, 0);
+  box(sat, 1.9, 0.05, 0.85, C.ink, -1.4, 0, 0);
+  box(sat, 1.9, 0.05, 0.85, C.ink, 1.4, 0, 0);
+  satObj = sat;
+  var lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(13.5,12.1,-3), new THREE.Vector3(13.2,2.8,-3)]);
+  var ln = new THREE.Line(lg, new THREE.LineDashedMaterial({ color:C.pink, dashSize:0.5, gapSize:0.35 }));
+  ln.computeLineDistances(); s.add(ln);
+  return s;
+}
+
+function setView(name, instant){
+  state.scene = name;
+  var v = VIEWS[name], vp = $('viewport');
+  var aspect = vp.clientWidth / Math.max(1, vp.clientHeight);
+  var k = aspect < 1 ? Math.min(1.7, 0.92 / aspect) : 1;   // 세로 화면이면 뒤로 물러나서 전체가 보이게
+  camera.position.set(v.target[0] + (v.pos[0]-v.target[0])*k, v.target[1] + (v.pos[1]-v.target[1])*k, v.target[2] + (v.pos[2]-v.target[2])*k);
+  controls.target.set(v.target[0], v.target[1], v.target[2]);
+  controls.update();
+  $('sw-home').setAttribute('aria-pressed', name==='home');
+  $('sw-city').setAttribute('aria-pressed', name==='city');
+  setHover(null);
+}
+
+function resize(){
+  var vp = $('viewport'); var w = vp.clientWidth, h = vp.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  var portrait = w / h < 1;
+  camera.fov = portrait ? 50 : 38;
+  camera.updateProjectionMatrix();
+  if (resize._p !== undefined && resize._p !== portrait) setView(state.scene);
+  resize._p = portrait;
+}
+
+/* 누르기와 가리키기 */
+var ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), downAt = null;
+function pick(ev){
+  var r = renderer.domElement.getBoundingClientRect();
+  ptr.x = ((ev.clientX - r.left) / r.width) * 2 - 1;
+  ptr.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
+  ray.setFromCamera(ptr, camera);
+  var hits = ray.intersectObjects(scenes[state.scene].children, true);
+  for (var i=0;i<hits.length;i++){
+    if (!hits[i].object.isMesh) continue;
+    var o = hits[i].object;
+    while (o) { if (o.userData && o.userData.tech) return o.userData.tech; o = o.parent; }
+    return null;
+  }
+  return null;
+}
+function setHover(id){
+  if (hovered === id) return;
+  if (hovered) tint(techObjects[hovered], 0x000000);
+  hovered = id;
+  if (id) tint(techObjects[id], 0x4A1636);
+  renderer.domElement.style.cursor = id ? 'pointer' : 'grab';
+}
+function tint(g, hex){ if (g) g.traverse(function(o){ if (o.isMesh) o.material.emissive.setHex(hex); }); }
+function bindPointer(){
+  var el = renderer.domElement;
+  el.addEventListener('pointermove', function(ev){ if (ev.pointerType === 'mouse' && state.started) setHover(pick(ev)); });
+  el.addEventListener('pointerdown', function(ev){ downAt = [ev.clientX, ev.clientY]; });
+  el.addEventListener('pointerup', function(ev){
+    if (!downAt || !state.started) return;
+    var moved = Math.abs(ev.clientX-downAt[0]) + Math.abs(ev.clientY-downAt[1]);
+    downAt = null;
+    if (moved < 6) { var id = pick(ev); if (id) openTech(id); }
+  });
+  el.addEventListener('pointerleave', function(){ setHover(null); });
+}
+
+/* 화면 위 표시 */
+function buildPins(){
+  var box = $('pins'); box.innerHTML = '';
+  TECHS.forEach(function(t){
+    var b = document.createElement('button');
+    b.className = 'pin todo'; b.type = 'button'; b.textContent = '?';
+    b.setAttribute('aria-label', t.scene==='home' ? '우리 집의 숨은 기술' : '우리 도시의 숨은 기술');
+    b.addEventListener('click', function(){ openTech(t.id); });
+    box.appendChild(b); pinEls[t.id] = b;
+  });
+}
+var tmpV = new THREE.Vector3();
+function placePins(){
+  var vp = $('viewport'); var w = vp.clientWidth, h = vp.clientHeight;
+  TECHS.forEach(function(t){
+    var el = pinEls[t.id]; if (!el) return;
+    if (!state.started || t.scene !== state.scene || !anchors[t.id]) { el.style.display = 'none'; return; }
+    tmpV.copy(anchors[t.id]);
+    if (t.id === 'winglet' && planeObj) tmpV.y += planeObj.position.y - planeObj.userData.baseY;
+    tmpV.project(camera);
+    if (tmpV.z > 1) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    el.style.transform = 'translate(' + ((tmpV.x+1)/2*w).toFixed(1) + 'px,' + ((1-tmpV.y)/2*h).toFixed(1) + 'px)';
+  });
+}
+
+var clock = 0;
+function loop(){
+  requestAnimationFrame(loop);
+  clock += 0.016;
+  if (!reduceMotion) {
+    if (planeObj) planeObj.position.y = planeObj.userData.baseY + Math.sin(clock*0.9)*0.18;
+    if (satObj) satObj.rotation.y += 0.004;
+    if (!state.started && state.scene === 'home') {
+      var hv = VIEWS.home, a = Math.sin(clock*0.25) * 0.45, d = hv.pos[2] - hv.target[2];
+      camera.position.set(Math.sin(a)*d, hv.pos[1], Math.cos(a)*d + hv.target[2]);
+      camera.lookAt(hv.target[0], hv.target[1], hv.target[2]);
+    }
+  }
+  if (state.started) controls.update();
+  renderer.render(scenes[state.scene], camera);
+  placePins();
+}
+
+/* =========================================================
+   진행 화면
+   ========================================================= */
+function refresh(){
+  var n = foundCount();
+  $('foundNum').textContent = n; $('foundTotal').textContent = TECHS.length; $('rightNum').textContent = rightCount();
+  var dots = $('dots'); dots.innerHTML = '';
+  TECHS.forEach(function(t){
+    var i = document.createElement('i'); var f = state.found[t.id];
+    if (f) { i.className = 'on' + (f.correct ? ' ok' : ''); }
+    dots.appendChild(i);
+  });
+  [['home','dexHome'],['city','dexCity']].forEach(function(pair){
+    var ul = $(pair[1]); ul.innerHTML = '';
+    TECHS.filter(function(t){ return t.scene===pair[0]; }).forEach(function(t){
+      var li = document.createElement('li'); var b = document.createElement('button'); var got = !!state.found[t.id];
+      var nm = document.createElement('span'); nm.textContent = got ? t.name : '아직 못 찾음';
+      var pl = document.createElement('small'); pl.textContent = got ? t.place : '';
+      b.appendChild(nm); b.appendChild(pl);
+      b.disabled = !got && hasGL;
+      b.addEventListener('click', function(){ if (hasGL && state.scene !== t.scene) setView(t.scene); openTech(t.id); });
+      li.appendChild(b); ul.appendChild(li);
+    });
+  });
+  TECHS.forEach(function(t){
+    var el = pinEls[t.id]; if (!el) return;
+    var done = !!state.found[t.id];
+    el.className = 'pin ' + (done ? 'done' : 'todo');
+    el.textContent = done ? '✓' : '?';
+    el.setAttribute('aria-label', done ? t.name : (t.scene==='home' ? '우리 집의 숨은 기술' : '우리 도시의 숨은 기술'));
+  });
+  var fb = $('finishBtn');
+  if (n >= TECHS.length) { fb.disabled = false; fb.textContent = '생각 적고 제출하기'; }
+  else { fb.disabled = true; fb.textContent = (TECHS.length - n) + '개를 더 찾으면 제출할 수 있어요'; }
+}
+
+/* 기술 카드 */
+var lastFocus = null, celebrated = false;
+function openTech(id){
+  var t = byId(id); if (!t) return;
+  lastFocus = document.activeElement;
+  $('mTitle').textContent = state.found[id] ? t.name : '숨은 기술 발견';
+  $('mPlace').textContent = (t.scene==='home' ? '우리 집 ' : '우리 도시 ') + t.place + (state.found[id] ? '' : '에서 찾은 물건: ' + t.name);
+  if (state.found[id]) showInfo(t, null);
+  else {
+    $('mQuiz').classList.remove('hidden'); $('mInfo').classList.add('hidden');
+    var box = $('mOpts'); box.innerHTML = '';
+    shuffle([t.answer].concat(t.wrong)).forEach(function(txt){
+      var b = document.createElement('button'); b.className = 'opt'; b.textContent = txt;
+      b.addEventListener('click', function(){ answer(t, txt, b); });
+      box.appendChild(b);
+    });
+  }
+  $('techModal').classList.add('show');
+  setTimeout(function(){ var f = $('techModal').querySelector('.opt, .btn'); if (f) f.focus(); }, 30);
+}
+function answer(t, txt, btn){
+  var ok = (txt === t.answer);
+  var opts = $('mOpts').querySelectorAll('.opt');
+  for (var i=0;i<opts.length;i++){ opts[i].disabled = true; if (opts[i].textContent === t.answer) opts[i].classList.add('right'); }
+  if (!ok) btn.classList.add('wrong');
+  state.found[t.id] = { correct: ok };
+  saveLocal(); refresh();
+  setTimeout(function(){ showInfo(t, ok); }, 850);
+}
+function showInfo(t, ok){
+  $('mTitle').textContent = t.name;
+  $('mPlace').textContent = (t.scene==='home' ? '우리 집 ' : '우리 도시 ') + t.place;
+  $('mQuiz').classList.add('hidden'); $('mInfo').classList.remove('hidden');
+  var v = $('mVerdict');
+  if (ok === null) v.classList.add('hidden');
+  else { v.classList.remove('hidden'); v.textContent = ok ? '맞혔어요.' : '아쉬워요. 정답은 아래와 같아요.'; }
+  $('mOrigin').textContent = t.answer;
+  $('mMeta').textContent = '연구한 곳: ' + t.lab + (t.air ? '. 우주가 아니라 NASA의 항공 연구에서 나온 기술이에요.' : '');
+  $('mStory').textContent = t.story;
+  $('mSrc').href = t.src;
+  var b = $('mInfo').querySelector('.btn'); if (b) b.focus();
+}
+function closeModals(){
+  var m = document.querySelectorAll('.modal-bg');
+  for (var i=0;i<m.length;i++) m[i].classList.remove('show');
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+  if (foundCount() === TECHS.length && !celebrated) { celebrated = true; toast('15개를 모두 찾았어요. 왼쪽 아래에서 제출해요.'); }
+}
+Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function(el){ el.addEventListener('click', closeModals); });
+Array.prototype.forEach.call(document.querySelectorAll('.modal-bg'), function(el){ el.addEventListener('click', function(e){ if (e.target === el) closeModals(); }); });
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeModals(); });
+
+/* 시작 */
+$('startBtn').addEventListener('click', function(){
+  var sid = $('sid').value.trim(), name = $('sname').value.trim();
+  if (!/^\d{5}$/.test(sid)) { $('startErr').textContent = '학번은 다섯 자리 숫자로 입력해요. 예: 30601'; return; }
+  if (!name) { $('startErr').textContent = '이름을 입력해요.'; return; }
+  state.sid = sid; state.name = name; state.started = true;
+  var saved = loadLocal(sid);
+  if (saved && saved.name === name && saved.found) state.found = saved.found;
+  celebrated = foundCount() === TECHS.length;
+  $('who').textContent = sid + ' ' + name;
+  $('startPanel').classList.add('hidden'); $('progressPanel').classList.remove('hidden');
+  if (hasGL) setView('home');
+  refresh();
+  if (foundCount() > 0) toast('이어서 탐험해요. 지금까지 ' + foundCount() + '개를 찾았어요.');
+});
+$('sname').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('startBtn').click(); });
+$('sw-home').addEventListener('click', function(){ if (hasGL) setView('home'); });
+$('sw-city').addEventListener('click', function(){ if (hasGL) setView('city'); });
+$('resetView').addEventListener('click', function(){ if (hasGL) setView(state.scene); });
+
+/* 제출 */
+$('finishBtn').addEventListener('click', function(){
+  var sel = $('fav'); sel.innerHTML = '<option value="">하나 골라요</option>';
+  TECHS.forEach(function(t){ var o=document.createElement('option'); o.value=t.name; o.textContent=t.name; sel.appendChild(o); });
+  $('finishErr').textContent = '';
+  lastFocus = $('finishBtn');
+  $('finishModal').classList.add('show'); sel.focus();
+});
+$('submitBtn').addEventListener('click', function(){
+  var fav = $('fav').value, reason = $('reason').value.trim(), relation = $('relation').value.trim();
+  if (!fav) { $('finishErr').textContent = '가장 놀라웠던 기술을 골라요.'; return; }
+  if (reason.length < 5) { $('finishErr').textContent = '놀라웠던 이유를 조금 더 자세히 써요.'; return; }
+  if (relation.length < 5) { $('finishErr').textContent = '마지막 질문에 대한 생각을 써요.'; return; }
+  var wrong = TECHS.filter(function(t){ return state.found[t.id] && !state.found[t.id].correct; }).map(function(t){ return t.name; });
+  var payload = { sid:state.sid, name:state.name, foundCount:foundCount(), correctCount:rightCount(),
+                  wrongList:wrong.join(', '), favorite:fav, reason:reason, relation:relation };
+  var btn = $('submitBtn'); btn.disabled = true; btn.textContent = '제출하는 중';
+  var onOk = function(){
+    btn.disabled = false; btn.textContent = '제출하기';
+    $('finishModal').classList.remove('show');
+    $('progressPanel').classList.add('hidden'); $('donePanel').classList.remove('hidden');
+    $('doneText').textContent = state.sid + ' ' + state.name + ' 학생은 기술 ' + payload.foundCount + '개를 찾았고, 그중 ' + payload.correctCount + '개를 맞혔어요. 가장 놀라웠던 기술은 ' + fav + '이에요.';
+  };
+  var onFail = function(err){
+    btn.disabled = false; btn.textContent = '제출하기';
+    $('finishErr').textContent = '제출하지 못했어요. ' + (err && err.message ? err.message : err) + ' 잠시 뒤 다시 눌러요.';
+  };
+  if (window.google && google.script && google.script.run) {
+    google.script.run.withSuccessHandler(onOk).withFailureHandler(onFail).submitResult(payload);
+  } else if (SUBMIT_URL) {
+    // Content-Type을 따로 지정하지 않아야 브라우저가 사전 확인 요청 없이 바로 보냄
+    fetch(SUBMIT_URL, { method:'POST', body: JSON.stringify(payload) })
+      .then(function(r){ return r.json(); })
+      .then(function(res){ if (res && res.ok) onOk(); else onFail(new Error(res && res.error || '저장하지 못했어요.')); })
+      .catch(function(){ onFail(new Error('인터넷 연결을 확인해요.')); });
+  } else {
+    onFail(new Error('제출 주소가 설정되지 않았어요. 선생님께 알려 주세요.'));
+  }
+});
+$('backBtn').addEventListener('click', function(){ $('donePanel').classList.add('hidden'); $('progressPanel').classList.remove('hidden'); });
+
+/* 실행 */
+buildPins();
+hasGL = !!(window.THREE && THREE.OrbitControls) && initGL();
+if (!hasGL) {
+  var n = document.createElement('div'); n.className = 'nogl';
+  n.textContent = '이 기기에서는 3D 화면을 열 수 없어요. 시작한 뒤 왼쪽 목록에서 기술을 하나씩 눌러 진행해요.';
+  $('viewport').appendChild(n);
+  $('howto').classList.add('hidden'); $('resetView').classList.add('hidden');
+}
+</script>
+</body>
+</html>
